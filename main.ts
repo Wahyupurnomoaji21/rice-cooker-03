@@ -5,6 +5,13 @@
 // comes out wrong is somehow still the cooker's fault. Tonight the
 // machine on the counter gets its say: one line, one old grudge,
 // the blame landing on the very last words.
+//
+// Output format: entry.txt holds the entry line plus exactly one
+// trailing line-feed, so the file is the entry text followed by "\n"
+// (one line, newline-terminated, like every v1/v2 entry before it).
+// The line itself is 100 characters; the file is 103 bytes because
+// the em-dash is 3 bytes in UTF-8 (100 chars = 102 bytes) plus the
+// one trailing newline byte.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,9 +50,15 @@ function writeEntry(): string {
   const dir = resolveOutputDir();
   const target = join(dir, entry.file);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(target, entry.text, { encoding: "utf8" });
+  // Newline-terminated, like v1/v2: the entry line plus one "\n".
+  const content = entry.text + "\n";
+  writeFileSync(target, content, { encoding: "utf8" });
   return target;
 }
 
 const written = writeEntry();
-console.log(`wrote ${written} (${[...entry.text].length} chars)`);
+const chars = [...entry.text].length;
+const bytes = Buffer.byteLength(entry.text + "\n", "utf8");
+console.log(
+  `wrote ${written} (${chars} chars + trailing newline = ${bytes} bytes)`,
+);
